@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="{{ session.get('language', 'en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Povijest smjena</title>
+    <title>{{ t('history') }}</title>
 
     <style>
         body {
@@ -90,11 +90,13 @@
     <div class="container">
 
         <header class="top-bar">
-            <a class="back-button" href="{{ url_for('index') }}">NATRAG</a>
+            <a class="back-button" href="{{ url_for('index') }}">{{ t('back') }}</a>
+
+            {% include 'language_selector.html' %}
         </header>
 
         <main class="main-content">
-            <h1>Povijest smjena</h1>
+            <h1>{{ t('history') }}</h1>
 
             {% for poruka in get_flashed_messages() %}
                 <p>{{ poruka }}</p>
@@ -108,11 +110,11 @@
 
                         <div class="shift-times">
                             <div>
-                                <span>POČETAK: {{ smjena.pocetak }}</span>
+                                <span>{{ t('note_start')}}: {{ smjena.pocetak }}</span>
                             </div>
 
                             <div>
-                                <span>KRAJ: {{ smjena.kraj }}</span>
+                                <span>{{ t('note_end') }}: {{ smjena.kraj }}</span>
                                 {% if not smjena.isti_dan %}
                                     <span class="end-date">{{ smjena.dan_kraja }}, {{ smjena.datum_kraja }}</span>
                                 {% endif %}
@@ -120,28 +122,28 @@
 
                         </div>
 
-                        <p class="shift-duration">Trajanje: {{ smjena.sati }}h i {{ smjena.minute }}min</p>
+                        <p class="shift-duration">{{ t('duration') }}: {{ smjena.sati }}h i {{ smjena.minute }}min</p>
 
                         <div class="note-display">
                             {% if smjena.biljeska %}
-                                <p>BILJEŠKA: {{ smjena.biljeska }}</p>
-                                <button class="note-button edit-note-button" type="button">Uredi</button>
+                                <p>{{ t('note') }}: {{ smjena.biljeska }}</p>
+                                <button class="note-button edit-note-button" type="button">{{ t('edit') }}</button>
                             {% else %}
-                                <p>Nema bilješke.</p>
-                                <button class="note-button edit-note-button" type="button">Dodaj</button>
+                                <p>{{ t('empty_note') }}</p>
+                                <button class="note-button edit-note-button" type="button">{{ t('add') }}</button>
                             {% endif %}
                         </div>
 
                         <form class="note-form" action="{{ url_for('spremi_note', id_smjene=smjena.id) }}" method="post">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <textarea name="biljeska">{{ smjena.biljeska if smjena.biljeska else '' }}</textarea>
-                            <button class="note-button" type="submit">Spremi</button>
+                            <button class="note-button" type="submit">{{ t('save') }}</button>
                         </form>
                     </div>
                 {% endfor %}
-            <button class="show-more-button" type="button">PRIKAŽI VIŠE</button>
+            <button class="show-more-button" type="button">{{ t('show_more') }}</button>
             {% else %}
-                <p>Nema završenih smjena!</p>
+                <p>{{ t('without_shifts') }}</p>
             {% endif %}
         </main>
     </div>

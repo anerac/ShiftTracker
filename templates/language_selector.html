@@ -1,0 +1,42 @@
+<style>
+    .language-selector {
+        display: flex;
+        gap: 5px;
+        margin: 0;
+        align-items: center;
+        margin-left: auto;
+    }
+    .language-selector button {
+        width: auto;
+        padding: 5px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: inherit;
+        font-weight: normal;
+    }
+    .language-selector button:hover {
+        text-decoration: underline;
+    }
+    .language-selector button.active {
+        font-weight: bold;
+    }
+    .top-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+</style>
+
+<form class="language-selector" action="{{ url_for('set_language') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <button type="submit" name="language" value="hr"
+            class="{{ 'active' if session.get('language', 'en') == 'hr' else '' }}">
+        HR</button>
+    <span>|</span>
+    <button type="submit" name="language" value="en"
+            class="{{ 'active' if session.get('language', 'en') == 'en' else '' }}">
+        EN</button>
+</form>

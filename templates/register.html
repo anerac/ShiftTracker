@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="{{ session.get('language', 'en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registracija</title>
+    <title>{{ t('register_title') }}</title>
 
     <style>
         body {
@@ -38,22 +38,26 @@
 
     <div class="container">
 
+        <div class="top-bar">
+            {% include 'language_selector.html' %}
+        </div>
+
         <main class="main-content">
             {% for poruka in get_flashed_messages() %}
                 <p>{{ poruka }}</p>
             {% endfor %}
 
-            <h2>Registracija</h2>
+            <h2>{{ t('register_title') }}</h2>
 
             <form class="auth-form" action="{{ url_for('register') }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="text" name="username" placeholder="Korisničko ime">
-                <input type="password" name="password" placeholder="Lozinka">
+                <input type="text" name="username" placeholder="{{ t('username') }}">
+                <input type="password" name="password" placeholder="{{ t('password') }}">
 
-                <button class="auth-button" type="submit">Registriraj se</button>
+                <button class="auth-button" type="submit">{{ t('register') }}</button>
             </form>
 
-            <p>Imaš račun? <a href="{{ url_for('login') }}">Prijavi se</a></p>
+            <p>{{ t('having_account') }} <a href="{{ url_for('login') }}">{{ t('login_title') }}</a></p>
         </main>
     </div>
 

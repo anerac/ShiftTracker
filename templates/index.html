@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="{{ session.get('language', 'en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,8 +72,10 @@
         <header class="top-bar">
             <form action="{{ url_for('logout') }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="logout-button" type="submit">ODJAVA</button>
+                <button class="logout-button" type="submit">{{ t('logout') }}</button>
             </form>
+
+            {% include 'language_selector.html' %}
         </header>
 
         <main class="main-content">
@@ -81,13 +83,13 @@
                 <p>{{ poruka }}</p>
             {% endfor %}
 
-            <h1>Pozdrav, {{ user }}!</h1>
+            <h1>{{ t('greeting') }}, {{ user }}!</h1>
 
             <div class="smjene">
                 <form action="{{ url_for('start_shift') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="timezone" id="timezone">
-                    <button class="shift-button">POČETAK SMJENE</button>
+                    <button class="shift-button">{{ t('start_shift') }}</button>
                 </form>
                 {% if pocetak %}
                     <p>Početak: {{ pocetak }}</p>
@@ -97,7 +99,7 @@
             <div class="smjene">
                 <form action="{{ url_for('end_shift') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="shift-button">KRAJ SMJENE</button>
+                    <button class="shift-button">{{ t('end_shift') }}</button>
                 </form>
                 {% if kraj %}
                     <p>Kraj: {{ kraj }}&nbsp;&nbsp;&nbsp;&nbsp;</p>
@@ -105,12 +107,12 @@
             </div>
 
             {% if kraj %}
-                <p class="trajanje">Trajanje: {{ sati }}h i {{ minute }}min</p>
+                <p class="trajanje">{{ t('duration') }}: {{ sati }}h i {{ minute }}min</p>
             {% endif %}
 
             <div class="arhiva">
-                <span class="nav-button nav-separator" type="button">Pregled dana</span>
-                <a class="nav-button" href="{{ url_for('history') }}">Povijest zapisa</a>
+                <span class="nav-button nav-separator" type="button">{{ t('overview') }}</span>
+                <a class="nav-button" href="{{ url_for('history') }}">{{ t('history') }}</a>
             </div>
 
             <script>

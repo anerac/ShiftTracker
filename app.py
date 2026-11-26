@@ -6,6 +6,8 @@ import database
 import sqlite3
 import os
 from flask_wtf.csrf import CSRFProtect
+from translations import translations
+from urllib.parse import urljoin, urlsplit
 
 
 app = Flask(__name__)
@@ -18,6 +20,14 @@ app.config['SESSION_COOKIE_SECURE'] = (
 csrf = CSRFProtect(app)
 
 database.inicijaliziraj_bazu()
+
+def t(key):
+    language = session.get('language', 'en')
+    return translations[language].get(key, key)
+
+@app.context_processor
+def inject_translations():
+    return {'t': t}
 
 def racun_trajanja(pocetak, kraj):
     if kraj < pocetak:
@@ -68,11 +78,11 @@ def register():
             try:
                 database.spremi_korisnika(username, password_hash)
             except sqlite3.IntegrityError:
-                flash("Korisničko ime već postoji!")
+                flash(t('username_exists'))
             else:
                 return redirect(url_for('login'))
         else:
-            flash("Nedostaju korisničko ime ili lozinka!")
+            flash(t('missing_credentials'))
     return render_template('register.html')
 
 # Login into account
@@ -80,19 +90,20 @@ def register():
 def login():
     if request.method == 'POST':
         username = request.form['username'].strip()
-        username = request.form['username'].strip()
         password = request.form['password']
         user = database.dohvati_korisnika(username)
         if user and check_password_hash(user[2], password):
             session['user_id'] = user[0]
             return redirect(url_for('index'))
-        flash("Pogrešno korisničko ime ili lozinka!")
+        flash(t('wrong_credentials'))
     return render_template('login.html')
 
 # Log out of the account
 @app.route('/logout', methods=['POST'])
 def logout():
+    language = session.get('language', 'en')
     session.clear()
+    session['language'] = language
     return redirect(url_for('login'))
 
 # Register starting time
@@ -102,12 +113,12 @@ def start_shift():
         return redirect(url_for('login'))
     timezone_name = request.form.get('timezone')
     if not timezone_name:
-        flash("Nema vremenske zone!")
+        flash(t('no_timezone'))
         return redirect(url_for('index'))
     try:
         ZoneInfo(timezone_name)
     except ZoneInfoNotFoundError:
-        flash("Neispravna vremenska zona!")
+        flash(t('wrong_timezone'))
         return redirect(url_for('index'))
 
     user_id = session['user_id']
@@ -116,7 +127,7 @@ def start_shift():
         pocetak = datetime.now(timezone.utc)
         database.spremi_pocetak_smjene(pocetak, user_id, timezone_name)
     else:
-        flash("Smjena je već pocela!")
+        flash(t('shift_started'))
     return redirect(url_for('index'))
 
 # Register ending time
@@ -128,7 +139,7 @@ def end_shift():
     user_id = session['user_id']
     aktivna = database.dohvati_aktivnu_smjenu(user_id)
     if aktivna is None:
-        flash('Nema aktivne smjene!')
+        flash(t('no_active_shift'))
     else:
         id_smjene = aktivna[0]
         kraj = datetime.now(timezone.utc)
@@ -154,13 +165,13 @@ def history():
     zavrsene_smjene = database.dohvati_zavrsene_smjene(user_id)
     smjene_za_prikaz = []
     dani = [
-        'Ponedjeljak',
-        'Utorak',
-        'Srijeda',
-        'Četvrtak',
-        'Petak',
-        'Subota',
-        'Nedjelja'
+        t('monday'),
+        t('tuesday'),
+        t('wednesday'),
+        t('thursday'),
+        t('friday'),
+        t('saturday'),
+        t('sunday')
     ]
     for smjena in zavrsene_smjene:
         pocetak = datetime.fromisoformat(smjena[1])
@@ -196,10 +207,31 @@ def spremi_note(id_smjene):
     try:
         database.spremi_biljesku(id_smjene, biljeska, user_id)
     except ValueError:
-        flash('Smjena ne postoji ili joj nemaš pristup.')
+        flash(t('nonexistent_shift'))
     else:
-        flash('Bilješka je spremljena.')
+        flash(t('saved_note'))
     return redirect(url_for('history'))
+
+@app.route('/set_language', methods=['POST'])
+def set_language():
+    language = request.form.get('language')
+
+    if language in translations:
+        session['language']  = language
+
+    previous_page = request.referrer
+
+    if previous_page:
+        previous_url = urlsplit(urljoin(request.host_url, previous_page))
+        current_url = urlsplit(request.host_url)
+
+        if (
+                previous_url.scheme in ('http', 'https')
+                and previous_url.netloc == current_url.netloc
+        ):
+            return redirect(previous_url.geturl())
+
+    return redirect(url_for('index'))
 
 
 if __name__ == '__main__':
