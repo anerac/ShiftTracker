@@ -1,5 +1,7 @@
 from http.client import responses
+from pydoc import html
 from zoneinfo import ZoneInfo
+from translations import translations
 
 from werkzeug.security import check_password_hash, generate_password_hash
 from app import app
@@ -278,3 +280,67 @@ def test_valid_timezone(client):
     aktivna = database.dohvati_aktivnu_smjenu(user_id)
     assert aktivna is not None
     assert aktivna[5] == 'Europe/Zagreb'
+
+# Language testing
+def test_default_language(client):
+    response = client.get('/login')
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert '<html lang="en">' in html
+    assert '<h2>Log in</h2>' in html
+
+def test_change_language(client):
+    response = client.post('/set_language', data={'language': 'hr'})
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert session['language'] == 'hr'
+
+def test_language_persistence(client):
+    client.post('/set_language', data={'language': 'hr'})
+    response = client.get('/login')
+    html = response.get_data(as_text=True)
+    assert '<html lang="hr">' in html
+    response1 = client.get('/register')
+    html1 = response1.get_data(as_text=True)
+    assert '<html lang="hr">' in html1
+    with client.session_transaction() as session:
+        assert session['language'] == 'hr'
+
+def test_invalid_language(client):
+    client.post('/set_language', data={'language': 'hr'})
+    response = client.post('/set_language', data={'language': 'de'})
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert session['language'] == 'hr'
+
+def test_language_after_login(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/set_language', data={'language': 'hr'})
+    response = client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert session['user_id'] == user_id
+        assert session['language'] == 'hr'
+    response = client.get('/')
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert '<html lang="hr">' in html
+
+def test_language_after_logout(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/set_language', data={'language': 'hr'})
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    response = client.post('/logout')
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
+        assert session['language'] == 'hr'
+    responese = client.get('/login')
+    assert responese.status_code == 200
+    html = responese.get_data(as_text=True)
+    assert '<html lang="hr">' in html
+
+def test_translation_keys():
+    assert translations['en'].keys() == translations['hr'].keys()
