@@ -233,6 +233,18 @@ def set_language():
 
     return redirect(url_for('index'))
 
+@app.route('/delete_shift/<int:shift_id>', methods=['POST'])
+def delete_shift(shift_id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    user_id = session['user_id']
+    deleted = database.obrisi_smjenu(shift_id, user_id)
+    if deleted:
+        flash(t('shift_deleted'))
+    else:
+        flash(t('shift_delete_failed'))
+    return redirect(url_for('history'))
+
 
 if __name__ == '__main__':
     app.run(debug=os.environ.get('DEBUG') == 'true',

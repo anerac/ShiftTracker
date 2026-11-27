@@ -344,3 +344,81 @@ def test_language_after_logout(client):
 
 def test_translation_keys():
     assert translations['en'].keys() == translations['hr'].keys()
+
+def test_delete_shift(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+
+    response = client.post(f'/delete_shift/{zadnja[0]}')
+    assert response.status_code == 302
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert zavrsene == []
+
+def test_delete_other_users_shift(client):
+    password_hash = generate_password_hash('test123')
+    user_id1 = database.spremi_korisnika('testuser1', password_hash)
+    user_id2 = database.spremi_korisnika('testuser2', password_hash)
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id1, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id1)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id1)
+    client.post('/login', data={'username': 'testuser2', 'password': 'test123'})
+    with client.session_transaction() as session:
+        assert session['user_id'] == user_id2
+    zavrsene = database.dohvati_zavrsene_smjene(user_id1)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    shift_id = zadnja[0]
+    response = client.post(f'/delete_shift/{shift_id}')
+    assert response.status_code == 302
+    zavrsene = database.dohvati_zavrsene_smjene(user_id1)
+    assert len(zavrsene) == 1
+    assert zavrsene[0][0] == shift_id
+
+def test_delete_active_shift(client):
+    password_hash = generate_password_hash('test123')
+    user_id1 = database.spremi_korisnika('testuser1', password_hash)
+    client.post('/login', data={'username': 'testuser1', 'password': 'test123'})
+    with client.session_transaction() as session:
+        assert session['user_id'] == user_id1
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id1, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id1)
+    assert aktivna is not None
+    shift_id = aktivna[0]
+    response = client.post(f'/delete_shift/{shift_id}')
+    assert response.status_code == 302
+    aktivna = database.dohvati_aktivnu_smjenu(user_id1)
+    assert aktivna is not None
+    assert aktivna[0] == shift_id
+
+def test_delete_shift_without_login(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    zadnja = zavrsene[0]
+    shift_id = zadnja[0]
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
+    assert len(zavrsene) == 1
+    response = client.post(f'/delete_shift/{shift_id}')
+    assert response.status_code == 302
+    assert response.location == '/login'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0][0] == shift_id

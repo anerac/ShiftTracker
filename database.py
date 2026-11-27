@@ -127,3 +127,13 @@ def dohvati_zavrsene_smjene(user_id):
         )
         zavrsene = cursor.fetchall()
     return zavrsene
+
+def obrisi_smjenu(shift_id, user_id):
+    with closing(spoji_na_bazu()) as conn:
+        cursor = conn.execute("""
+        DELETE FROM smjene
+        WHERE id = ? AND user_id = ? AND kraj IS NOT NULL""",
+        (shift_id, user_id,)
+        )
+        conn.commit()
+        return cursor.rowcount == 1

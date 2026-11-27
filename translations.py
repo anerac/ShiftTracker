@@ -42,7 +42,11 @@ translations = {
         'thursday': 'Četvrtak',
         'friday': 'Petak',
         'saturday': 'Subota',
-        'sunday': 'Nedjelja'
+        'sunday': 'Nedjelja',
+        'shift_deleted': 'Smjena uspješno obrisana!',
+        'shift_delete_failed': 'Smjenu nije moguće obrisati!',
+        'delete': 'Obriši',
+        'confirm_delete': 'Želite li zaista obrisati ovu smjenu? Ova se radnja ne može poništiti.'
     },
     'en': {
         'start_shift': 'START SHIFT',
@@ -87,6 +91,10 @@ translations = {
         'thursday': 'Thursday',
         'friday': 'Friday',
         'saturday': 'Saturday',
-        'sunday': 'Sunday'
+        'sunday': 'Sunday',
+        'shift_deleted': 'Shift deleted successfully!',
+        'shift_delete_failed': 'Unable to delete shift!',
+        'delete': 'Delete',
+        'confirm_delete': 'Are you sure you want to delete this shift? This action cannot be undone.',
     }
 }
