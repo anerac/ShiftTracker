@@ -106,7 +106,7 @@
 <body>
     <div class="container">
         <header class="top-bar">
-            <a class="back-button" href="{{ url_for('history') }}">{{ t('back') }}</a>
+            <a class="back-button" href="{{ url_for('history') }}">{{ t('back') | upper}}</a>
 
             {% include 'language_selector.html' %}
         </header>

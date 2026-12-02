@@ -118,7 +118,7 @@
     <div class="container">
 
         <header class="top-bar">
-            <a class="back-button" href="{{ url_for('index') }}">{{ t('back') }}</a>
+            <a class="back-button" href="{{ url_for('index') }}">{{ t('back') | upper }}</a>
 
             {% include 'language_selector.html' %}
         </header>
@@ -161,11 +161,11 @@
 
                             <div class="shift-times">
                                 <div>
-                                    <span>{{ t('note_start')}}: {{ smjena.pocetak }}</span>
+                                    <span>{{ t('show_start') | upper }}: {{ smjena.pocetak }}</span>
                                 </div>
 
                                 <div>
-                                    <span>{{ t('note_end') }}: {{ smjena.kraj }}</span>
+                                    <span>{{ t('show_end') | upper}}: {{ smjena.kraj }}</span>
                                     {% if not smjena.isti_dan %}
                                         <span class="end-date">{{ smjena.dan_kraja }}, {{ smjena.datum_kraja }}</span>
                                     {% endif %}
@@ -173,11 +173,11 @@
 
                             </div>
 
-                            <p class="shift-duration">{{ t('duration') }}: {{ smjena.sati }}h i {{ smjena.minute }}min</p>
+                            <p class="shift-duration">{{ t('duration') }}: {{ smjena.sati }} h {{ smjena.minute }} min</p>
 
                             <div class="note-display">
                                 {% if smjena.biljeska %}
-                                    <p>{{ t('note') }}: {{ smjena.biljeska }}</p>
+                                    <p>{{ t('note') | upper}}: {{ smjena.biljeska }}</p>
                                     <button class="note-button edit-note-button" type="button">{{ t('edit') }}</button>
                                 {% else %}
                                     <p>{{ t('empty_note') }}</p>
@@ -217,7 +217,7 @@
                         </form>
                     </div>
                 {% endfor %}
-            <button class="show-more-button" type="button">{{ t('show_more') }}</button>
+            <button class="show-more-button" type="button">{{ t('show_more') | upper}}</button>
             {% else %}
                 <p>{{ t('without_shifts') }}</p>
             {% endif %}

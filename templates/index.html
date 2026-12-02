@@ -72,7 +72,7 @@
         <header class="top-bar">
             <form action="{{ url_for('logout') }}" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="logout-button" type="submit">{{ t('logout') }}</button>
+                <button class="logout-button" type="submit">{{ t('logout') | upper}}</button>
             </form>
 
             {% include 'language_selector.html' %}
@@ -92,7 +92,7 @@
                     <button class="shift-button">{{ t('start_shift') | upper }}</button>
                 </form>
                 {% if pocetak %}
-                    <p>Početak: {{ pocetak }}</p>
+                    <p>{{ t('show_start') }}: {{ pocetak }}</p>
                 {% endif %}
             </div>
 
@@ -102,12 +102,12 @@
                     <button class="shift-button">{{ t('end_shift') | upper }}</button>
                 </form>
                 {% if kraj %}
-                    <p>Kraj: {{ kraj }}&nbsp;&nbsp;&nbsp;&nbsp;</p>
+                    <p>{{ t('show_end') }}: {{ kraj }}</p>
                 {% endif %}
             </div>
 
             {% if kraj %}
-                <p class="trajanje">{{ t('duration') }}: {{ sati }}h i {{ minute }}min</p>
+                <p class="trajanje">{{ t('duration') }}: {{ sati }} h {{ minute }} min</p>
             {% endif %}
 
             <div class="arhiva">

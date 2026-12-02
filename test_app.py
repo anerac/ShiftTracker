@@ -212,7 +212,7 @@ def test_multi_user_izolacija(client):
     )
     response = client.get('/history')
     html = response.get_data(as_text=True)
-    assert 'No finished shifts to show!' in html
+    assert 'No completed shifts to show!' in html
     client.post(
         '/login',
         data={
