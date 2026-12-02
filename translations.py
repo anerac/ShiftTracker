@@ -1,8 +1,8 @@
 translations = {
     'hr': {
-        'start_shift': 'POČETAK SMJENE',
+        'start_shift': 'Početak smjene',
         'show_start': 'Početak',
-        'end_shift': 'KRAJ SMJENE',
+        'end_shift': 'Kraj smjene',
         'show_end': 'Kraj',
         'history': 'Povijest',
         'login': 'Prijava',
@@ -46,12 +46,21 @@ translations = {
         'shift_deleted': 'Smjena uspješno obrisana!',
         'shift_delete_failed': 'Smjenu nije moguće obrisati!',
         'delete': 'Obriši',
-        'confirm_delete': 'Želite li zaista obrisati ovu smjenu? Ova se radnja ne može poništiti.'
+        'confirm_delete': 'Želite li zaista obrisati ovu smjenu? Ova se radnja ne može poništiti.',
+        'shift_edit_failed': 'Nije moguće urediti ovu smjenu!',
+        'required_fields': 'Nedostaju obavezna polja.',
+        'invalid_datetime': 'Neispravan oblik datuma i vremena!',
+        'shift_updated': 'Smjena je uspješno ažurirana!',
+        'date': 'Datum',
+        'time': 'Vrijeme',
+        'cancel': 'Odustani',
+        'edit_shift': 'Uredi smjenu',
+        'invalid_shift_duration': 'Neispravno trajanje smjene!'
     },
     'en': {
-        'start_shift': 'START SHIFT',
+        'start_shift': 'Start shift',
         'show_start': 'Beginning',
-        'end_shift': 'END SHIFT',
+        'end_shift': 'End shift',
         'show_end': 'End',
         'history': 'History',
         'login': 'Login',
@@ -96,5 +105,14 @@ translations = {
         'shift_delete_failed': 'Unable to delete shift!',
         'delete': 'Delete',
         'confirm_delete': 'Are you sure you want to delete this shift? This action cannot be undone.',
+        'shift_edit_failed': 'Unable to edit this shift!',
+        'required_fields': 'Missing required fields.',
+        'invalid_datetime': 'Invalid datetime!',
+        'shift_updated': 'Shift updated successfully!',
+        'date': 'Date',
+        'time': 'Time',
+        'cancel': 'Cancel',
+        'edit_shift': 'Edit shift',
+        'invalid_shift_duration': 'Invalid shift duration!'
     }
 }

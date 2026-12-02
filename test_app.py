@@ -422,3 +422,337 @@ def test_delete_shift_without_login(client):
     zavrsene = database.dohvati_zavrsene_smjene(user_id)
     assert len(zavrsene) == 1
     assert zavrsene[0][0] == shift_id
+
+def test_edit_shift(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:30'
+    })
+    assert response.status_code == 302
+    assert response.location == '/history'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana[0] == zadnja[0]
+    assert azurirana[4] == user_id
+
+    novi_pocetak = datetime.fromisoformat(azurirana[1])
+    novi_kraj = datetime.fromisoformat(azurirana[2])
+
+    assert novi_pocetak == datetime(2026, 9, 30, 8, 0, tzinfo=timezone.utc)
+    assert novi_kraj == datetime(2026, 9, 30, 12, 30, tzinfo=timezone.utc)
+    assert azurirana[5] == 'Europe/Zagreb'
+    assert racun_trajanja(novi_pocetak, novi_kraj) == (4, 30)
+    response = client.get('/history')
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert '10:00' in html
+    assert '14:30' in html
+    assert '30.09.2026.' in html
+
+def test_edit_shift_without_changes(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, 35, 123456, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, 48, 654321, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '11:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '12:00'
+    })
+
+    assert response.status_code == 302
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+    assert response.location == '/history'
+
+def test_edit_shift_invalid_duration(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '14:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '12:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '13:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '13:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+
+def test_edit_shift_missing_fields(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+
+def test_edit_shift_invalid_datetime(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={'username': 'testuser', 'password': 'test123'})
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-31',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '25:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    azurirana = zavrsene[0]
+    assert azurirana == zadnja
+
+def test_edit_other_users_shift(client):
+    password_hash = generate_password_hash('test123')
+    user1_id = database.spremi_korisnika('user1', password_hash)
+    user2_id = database.spremi_korisnika('user2', password_hash)
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user1_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user1_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user1_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user1_id)
+    zadnja = zavrsene[0]
+
+    client.post('/login', data={'username': 'user2', 'password': 'test123'})
+    with client.session_transaction() as sess:
+        assert sess['user_id'] == user2_id
+    response = client.get(f'/edit_shift/{zadnja[0]}')
+    assert response.status_code == 302
+    assert response.location == '/history'
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:30'
+    })
+
+    assert response.status_code == 302
+    assert response.location == '/history'
+    zavrsene = database.dohvati_zavrsene_smjene(user1_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0] == zadnja
+    assert database.dohvati_zavrsene_smjene(user2_id) == []
+
+def test_edit_active_shift(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={
+        'username': 'testuser',
+        'password': 'test123'
+    })
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    assert aktivna is not None
+    response = client.get(f'/edit_shift/{aktivna[0]}')
+    assert response.status_code == 302
+    assert response.location == '/history'
+    response = client.post(f'/edit_shift/{aktivna[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:30'
+    })
+    assert response.status_code == 302
+    assert response.location == '/history'
+    aktivna_nakon = database.dohvati_aktivnu_smjenu(user_id)
+    assert aktivna_nakon is not None
+    assert aktivna_nakon == aktivna
+    assert database.dohvati_zavrsene_smjene(user_id) == []
+
+def test_edit_shift_without_login(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    pocetak = datetime(2026, 9, 30, 9, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 9, 30, 10, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.get(f'/edit_shift/{zadnja[0]}')
+    assert response.location == '/login'
+    assert response.status_code == 302
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0] == zadnja
+
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-09-30',
+        'vrijeme_pocetka': '10:00',
+        'datum_kraja': '2026-09-30',
+        'vrijeme_kraja': '14:30'
+    })
+    assert response.location == '/login'
+    assert response.status_code == 302
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0] == zadnja
+
+def test_edit_shift_nonexistent_local_time(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={
+        'username': 'testuser',
+        'password': 'test123'
+    })
+    pocetak = datetime(2026, 3, 29, 0, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 3, 29, 3, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-03-29',
+        'vrijeme_pocetka': '02:30',
+        'datum_kraja': '2026-03-29',
+        'vrijeme_kraja': '05:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0] == zadnja
+
+def test_edit_shift_ambiguous_local_time(client):
+    password_hash = generate_password_hash('test123')
+    user_id = database.spremi_korisnika('testuser', password_hash)
+    client.post('/login', data={
+        'username': 'testuser',
+        'password': 'test123'
+    })
+    pocetak = datetime(2026, 10, 24, 23, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 10, 25, 4, 0, tzinfo=timezone.utc)
+    database.spremi_pocetak_smjene(pocetak, user_id, timezone_name='Europe/Zagreb')
+    aktivna = database.dohvati_aktivnu_smjenu(user_id)
+    database.spremi_kraj_smjene(aktivna[0], kraj, user_id)
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    zadnja = zavrsene[0]
+    response = client.post(f'/edit_shift/{zadnja[0]}', data={
+        'datum_pocetka': '2026-10-25',
+        'vrijeme_pocetka': '02:30',
+        'datum_kraja': '2026-10-25',
+        'vrijeme_kraja': '05:00'
+    })
+    assert response.status_code == 302
+    assert response.location == f'/edit_shift/{zadnja[0]}'
+    zavrsene = database.dohvati_zavrsene_smjene(user_id)
+    assert len(zavrsene) == 1
+    assert zavrsene[0] == zadnja
+
+def test_shift_duration_spring_dst():
+    pocetak = datetime(2026, 3, 29, 0, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 3, 29, 3, 0, tzinfo=timezone.utc)
+    zona = ZoneInfo('Europe/Zagreb')
+    pocetak_lokalno = pocetak.astimezone(zona)
+    kraj_lokalno = kraj.astimezone(zona)
+    assert pocetak_lokalno.strftime('%H:%M') == '01:00'
+    assert kraj_lokalno.strftime('%H:%M') == '05:00'
+    assert racun_trajanja(pocetak, kraj) == (3, 0)
+
+def test_shift_duration_autumn_dst():
+    pocetak = datetime(2026, 10, 24, 23, 0, tzinfo=timezone.utc)
+    kraj = datetime(2026, 10, 25, 4, 0, tzinfo=timezone.utc)
+    zona = ZoneInfo('Europe/Zagreb')
+    pocetak_lokalno = pocetak.astimezone(zona)
+    kraj_lokalno = kraj.astimezone(zona)
+    assert pocetak_lokalno.strftime('%H:%M') == '01:00'
+    assert kraj_lokalno.strftime('%H:%M') == '05:00'
+    assert racun_trajanja(pocetak, kraj) == (5, 0)
+
+
+# export SECRET_KEY="test-secret-key"
+# export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1

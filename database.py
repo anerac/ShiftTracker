@@ -137,3 +137,26 @@ def obrisi_smjenu(shift_id, user_id):
         )
         conn.commit()
         return cursor.rowcount == 1
+
+def dohvati_zavrsenu_smjenu(shift_id, user_id):
+    with closing(spoji_na_bazu()) as conn:
+        cursor = conn.execute("""
+        SELECT * FROM smjene
+        WHERE id = ? AND user_id = ? AND kraj IS NOT NULL""",
+        (shift_id, user_id,)
+        )
+        zavrsena = cursor.fetchone()
+    return zavrsena
+
+def uredi_smjenu(shift_id, user_id, pocetak, kraj):
+    format_pocetak = pocetak.isoformat()
+    format_kraj = kraj.isoformat()
+    with closing(spoji_na_bazu()) as conn:
+        cursor = conn.execute("""
+        UPDATE smjene
+        SET pocetak = ?, kraj = ?
+        WHERE id = ? AND user_id = ? AND kraj IS NOT NULL""",
+        (format_pocetak, format_kraj, shift_id, user_id,)
+        )
+        conn.commit()
+        return cursor.rowcount == 1

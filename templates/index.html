@@ -89,7 +89,7 @@
                 <form action="{{ url_for('start_shift') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="timezone" id="timezone">
-                    <button class="shift-button">{{ t('start_shift') }}</button>
+                    <button class="shift-button">{{ t('start_shift') | upper }}</button>
                 </form>
                 {% if pocetak %}
                     <p>Početak: {{ pocetak }}</p>
@@ -99,7 +99,7 @@
             <div class="smjene">
                 <form action="{{ url_for('end_shift') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="shift-button">{{ t('end_shift') }}</button>
+                    <button class="shift-button">{{ t('end_shift') | upper }}</button>
                 </form>
                 {% if kraj %}
                     <p>Kraj: {{ kraj }}&nbsp;&nbsp;&nbsp;&nbsp;</p>

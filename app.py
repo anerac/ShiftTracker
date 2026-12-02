@@ -38,6 +38,22 @@ def racun_trajanja(pocetak, kraj):
     sati = int(sekunde // 3600)
     return sati, minute
 
+def validiraj_lokalno_vrijeme(novo_vrijeme, originalno_vrijeme, zona_smjene):
+    lokalno_vrijeme = originalno_vrijeme.astimezone(zona_smjene)
+    lokalno_vrijeme_cp = lokalno_vrijeme.replace(second=0, microsecond=0, tzinfo=None)
+    if lokalno_vrijeme_cp == novo_vrijeme:
+        return originalno_vrijeme
+    novo_lokalno = novo_vrijeme.replace(tzinfo=zona_smjene)
+    novo_utc = novo_lokalno.astimezone(timezone.utc)
+    provjera_lokalno = novo_utc.astimezone(zona_smjene)
+    if provjera_lokalno.replace(tzinfo=None) != novo_vrijeme:
+        raise ValueError('nonexistent_local_time')
+    prvo_vrijeme = novo_vrijeme.replace(tzinfo=zona_smjene, fold=0)
+    drugo_vrijeme = novo_vrijeme.replace(tzinfo=zona_smjene, fold=1)
+    if prvo_vrijeme.utcoffset() != drugo_vrijeme.utcoffset():
+        raise ValueError('ambiguous_local_time')
+    return novo_utc
+
 # Main page
 @app.route('/')
 def index():
@@ -244,6 +260,65 @@ def delete_shift(shift_id):
     else:
         flash(t('shift_delete_failed'))
     return redirect(url_for('history'))
+
+@app.route('/edit_shift/<int:shift_id>', methods=['GET', 'POST'])
+def edit_shift(shift_id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    user_id = session['user_id']
+    zavrsena = database.dohvati_zavrsenu_smjenu(shift_id, user_id)
+    if zavrsena is None:
+        flash(t('shift_edit_failed'))
+        return redirect(url_for('history'))
+
+    if request.method == 'POST':
+        datum_pocetka = request.form.get('datum_pocetka')
+        datum_kraja = request.form.get('datum_kraja')
+        vrijeme_pocetka = request.form.get('vrijeme_pocetka')
+        vrijeme_kraja = request.form.get('vrijeme_kraja')
+        if not all([datum_kraja, datum_pocetka, vrijeme_pocetka, vrijeme_kraja]):
+            flash(t('required_fields'))
+            return redirect(url_for('edit_shift', shift_id=shift_id))
+        try:
+            pocetak = f'{datum_pocetka} {vrijeme_pocetka}'
+            novi_pocetak = datetime.strptime(pocetak, '%Y-%m-%d %H:%M')
+            kraj = f'{datum_kraja} {vrijeme_kraja}'
+            novi_kraj = datetime.strptime(kraj, '%Y-%m-%d %H:%M')
+        except ValueError:
+            flash(t('invalid_datetime'))
+            return redirect(url_for('edit_shift', shift_id=shift_id))
+        zona_smjene = ZoneInfo(zavrsena[5])
+        originalni_pocetak = datetime.fromisoformat(zavrsena[1])
+        originalni_kraj = datetime.fromisoformat(zavrsena[2])
+        try:
+            novi_pocetak_utc = validiraj_lokalno_vrijeme(novi_pocetak, originalni_pocetak, zona_smjene)
+            novi_kraj_utc = validiraj_lokalno_vrijeme(novi_kraj, originalni_kraj, zona_smjene)
+        except ValueError as e:
+            flash(t(str(e)))
+            return redirect(url_for('edit_shift', shift_id=shift_id))
+        if novi_kraj_utc <= novi_pocetak_utc:
+            flash(t('invalid_shift_duration'))
+            return redirect(url_for('edit_shift', shift_id=shift_id))
+        updated = database.uredi_smjenu(shift_id, user_id, novi_pocetak_utc, novi_kraj_utc)
+        if updated:
+            flash(t('shift_updated'))
+        else:
+            flash(t('shift_edit_failed'))
+        return redirect(url_for('history'))
+
+    pocetak = datetime.fromisoformat(zavrsena[1])
+    kraj = datetime.fromisoformat(zavrsena[2])
+    pocetak_lokalno = pocetak.astimezone(ZoneInfo(zavrsena[5]))
+    kraj_lokalno = kraj.astimezone(ZoneInfo(zavrsena[5]))
+    smjena_za_uredivanje = {
+        'id': zavrsena[0],
+        'datum_pocetka': pocetak_lokalno.strftime('%Y-%m-%d'),
+        'datum_kraja': kraj_lokalno.strftime('%Y-%m-%d'),
+        'vrijeme_pocetka': pocetak_lokalno.strftime('%H:%M'),
+        'vrijeme_kraja': kraj_lokalno.strftime('%H:%M')
+    }
+
+    return render_template('edit_shift.html', smjena=smjena_za_uredivanje)
 
 
 if __name__ == '__main__':

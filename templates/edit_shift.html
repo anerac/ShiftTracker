@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('language', 'en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('edit_shift') }}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='flatpickr/flatpickr.min.css') }}">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .back-button {
+            font-family: inherit;
+            font-size: 12px;
+            text-decoration: none;
+            color: black;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .edit-shift-form {
+            width: 85%;
+            box-sizing: border-box;
+            border: 1px solid;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .edit-shift-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .edit-shift-group h3 {
+            font-size: 18px;
+            margin: 0 0 5px;
+        }
+        .edit-shift-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .edit-shift-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 0;
+        }
+        .edit-shift-field input {
+            font-family: inherit;
+            font-size: 14px;
+            padding: 6px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .edit-shift-field label {
+            font-size: 14px;
+        }
+        .edit-shift-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .edit-shift-actions button,
+        .edit-shift-actions a {
+            font-family: inherit;
+            font-size: 14px;
+            width: 110px;
+            padding: 8px;
+            border: 1px solid black;
+            border-radius: 5px;
+            text-align: center;
+            text-decoration: none;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        .edit-shift-actions button {
+            background-color: black;
+            color: white;
+        }
+
+        .edit-shift-actions a {
+            background-color: white;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="top-bar">
+            <a class="back-button" href="{{ url_for('history') }}">{{ t('back') }}</a>
+
+            {% include 'language_selector.html' %}
+        </header>
+
+        {% for poruka in get_flashed_messages() %}
+            <p>{{ poruka }}</p>
+        {% endfor %}
+
+        <div class="main-content">
+
+            <h2>{{ t('edit_shift') }}</h2>
+
+            <form class="edit-shift-form" action="{{ url_for('edit_shift', shift_id=smjena.id) }}" method="post">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="edit-shift-group">
+                    <h3>{{ t('start_shift') }}</h3>
+
+                    <div class="edit-shift-row">
+                        <div class="edit-shift-field">
+                            <label for="datum_pocetka">{{ t('date') }}</label>
+                            <input type="text" id="datum_pocetka" name="datum_pocetka" value="{{ smjena.datum_pocetka }}" required>
+                        </div>
+                        <div class="edit-shift-field">
+                            <label for="vrijeme_pocetka">{{ t('time') }}</label>
+                            <input type="text" id="vrijeme_pocetka" name="vrijeme_pocetka" value="{{ smjena.vrijeme_pocetka }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="edit-shift-group">
+                    <h3>{{ t('end_shift') }}</h3>
+
+                    <div class="edit-shift-row">
+                        <div class="edit-shift-field">
+                            <label for="datum_kraja">{{ t('date') }}</label>
+                            <input type="text" id="datum_kraja" name="datum_kraja" value="{{ smjena.datum_kraja }}" required>
+                        </div>
+                        <div class="edit-shift-field">
+                            <label for="vrijeme_kraja">{{ t('time') }}</label>
+                            <input type="text" id="vrijeme_kraja" name="vrijeme_kraja" value="{{ smjena.vrijeme_kraja }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="edit-shift-actions">
+                    <button type="submit">{{ t('save') }}</button>
+                    <a href="{{ url_for('history') }}">{{ t('cancel') }}</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+<script src="{{ url_for('static', filename='flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ url_for('static', filename='flatpickr/hr.js') }}"></script>
+
+<script>
+    const language = "{{ session.get('language', 'en') }}";
+
+    flatpickr("#datum_pocetka, #datum_kraja", {
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "d.m.Y.",
+        locale: language === "hr" ? "hr" : "default",
+        disableMobile: true
+    });
+    flatpickr("#vrijeme_pocetka, #vrijeme_kraja", {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "H:i",
+        time_24hr: true,
+        disableMobile: true
+    });
+</script>
+
+</body>
+</html>
