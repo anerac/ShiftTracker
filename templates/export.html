@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('language', 'en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('export') }}</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .back-button {
+            font-family: inherit;
+            font-size: 12px;
+            text-decoration: none;
+            color: black;
+        }
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .export-section {
+            width: 85%;
+        }
+        .export-options {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border: 1px solid;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .export-form {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .export-form label {
+            font-size: 14px;
+        }
+        .export-form input[type="date"] {
+            font-family: inherit;
+            font-size: 14px;
+            padding: 6px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .export-form button {
+            font-family: inherit;
+            font-size: 14px;
+            padding: 8px 12px;
+            border: 1px solid #8caf95;
+            border-radius: 5px;
+            background-color: #e8f1e9;
+            color: #356b45;
+            cursor: pointer;
+        }
+        .export-form button[type="submit"] {
+            align-self: center;
+            background-color: #d6e7d9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <header class="top-bar">
+            <a class="back-button" href="{{ url_for('history') }}">{{ t('back') | upper }}</a>
+
+            {% include 'language_selector.html' %}
+        </header>
+
+        <main class="main-content">
+            <h1>{{ t('export') }}</h1>
+            {% for poruka in get_flashed_messages() %}
+                <p>{{ poruka }}</p>
+            {% endfor %}
+            <div class="export-section">
+                <div id="export-options">
+
+                    <form class="export-form" action="{{ url_for('export') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="export_type" value="all">
+
+                        <button type="submit">
+                            {{ t('export_all') }}
+                        </button>
+                    </form>
+
+                    <form class="export-form" action="{{ url_for('export') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="export_type" value="range">
+
+                        <label for="datum_od">{{ t('date_from') }}</label>
+                        <input type="date" id="datum_od" name="datum_od">
+
+                        <label for="datum_do">{{ t('date_to') }}</label>
+                        <input type="date" id="datum_do" name="datum_do">
+
+                        <button type="submit">
+                            {{ t('export_button') }}
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

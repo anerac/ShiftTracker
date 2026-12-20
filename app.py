@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, url_for, flash, session, request
+from flask import Flask, render_template, redirect, url_for, flash, session, request, send_file
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -8,6 +8,10 @@ import os
 from flask_wtf.csrf import CSRFProtect
 from translations import translations
 from urllib.parse import urljoin, urlsplit
+from utils import racun_trajanja
+from io import BytesIO
+from datetime import date
+from excel_export import generiraj_excel, dohvati_smjene_za_izvoz
 
 
 app = Flask(__name__)
@@ -28,15 +32,6 @@ def t(key):
 @app.context_processor
 def inject_translations():
     return {'t': t}
-
-def racun_trajanja(pocetak, kraj):
-    if kraj < pocetak:
-        raise ValueError("Kraj smjene ne moze biti prije pocetka!")
-
-    sekunde = (kraj - pocetak).total_seconds()
-    minute = int((sekunde % 3600) // 60)
-    sati = int(sekunde // 3600)
-    return sati, minute
 
 def validiraj_lokalno_vrijeme(novo_vrijeme, originalno_vrijeme, zona_smjene):
     lokalno_vrijeme = originalno_vrijeme.astimezone(zona_smjene)
@@ -212,6 +207,51 @@ def history():
         }
         smjene_za_prikaz.append(jedna_za_prikaz)
     return render_template('history.html', smjene=smjene_za_prikaz)
+
+# Exporting xlsx file
+@app.route('/export', methods=['GET', 'POST'])
+def export():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    if request.method == 'GET':
+        return render_template('export.html')
+    user_id = session['user_id']
+    language = session.get('language', 'en')
+    export_type = request.form.get('export_type')
+
+    if export_type == 'all':
+        smjene = dohvati_smjene_za_izvoz(user_id)
+
+    elif export_type == 'range':
+        datum_od = request.form.get('datum_od')
+        datum_do = request.form.get('datum_do')
+        if not datum_od or not datum_do:
+            flash(t('select_date'))
+            return redirect(url_for('export'))
+        try:
+            datum_od = date.fromisoformat(datum_od)
+            datum_do = date.fromisoformat(datum_do)
+            smjene = dohvati_smjene_za_izvoz(
+                user_id, datum_od, datum_do
+            )
+        except ValueError:
+            flash(t('invalid_date_range'))
+            return redirect(url_for('export'))
+
+    else:
+        return redirect(url_for('history'))
+
+    wb = generiraj_excel(smjene, language)
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name='ShiftTracker.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
 
 # Zapis biljeske u bazu
 @app.route('/history/<int:id_smjene>/note', methods=['POST'])
