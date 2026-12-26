@@ -5,8 +5,8 @@ translations = {
         'end_shift': 'Kraj smjene',
         'show_end': 'Kraj',
         'history': 'Povijest',
-        'login': 'Prijava',
-        'login_title': 'Prijavi se',
+        'login_title': 'Prijava',
+        'login': 'Prijavi se',
         'logout': 'Odjava',
         'register': 'Registriraj se',
         'register_title': 'Registracija',
@@ -70,6 +70,10 @@ translations = {
         'date_to': 'Do datuma',
         'export_button': 'Izvezi',
         'select_date': 'Molimo odaberite datum.',
+        'welcome_title': 'Dobrodošli u ShiftTracker!',
+        'welcome_description': 'Pratite svoje radno vrijeme. Organizirajte svoje smjene.',
+        'new_here': 'Novi ste ovdje?',
+        'have_account': 'Imate račun?'
     },
     'en': {
         'start_shift': 'Start shift',
@@ -77,8 +81,8 @@ translations = {
         'end_shift': 'End shift',
         'show_end': 'End',
         'history': 'History',
-        'login': 'Login',
-        'login_title': 'Log in',
+        'login_title': 'Login',
+        'login': 'Log in',
         'logout': 'Logout',
         'register': 'Register',
         'register_title': 'Registration',
@@ -141,6 +145,10 @@ translations = {
         'date_from': 'From date',
         'date_to': 'To date',
         'export_button': 'Export',
-        'select_date': 'Please select a date.'
+        'select_date': 'Please select a date.',
+        'welcome_title': 'Welcome to ShiftTracker!',
+        'welcome_description': 'Track your working hours. Keep your shifts organized.',
+        'new_here': 'New here?',
+        'have_account': 'Have an account?'
     }
 }

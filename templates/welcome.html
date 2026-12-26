@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('language', 'en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ShiftTracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-top: 100px;
+        }
+        .main-content h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+        .main-content p {
+            color: #555;
+            margin-bottom: 30px;
+        }
+        .welcome-buttons a {
+            display: inline-block;
+            min-width: 100px;
+            padding: 12px 20px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            text-decoration: none;
+            color: black;
+            text-align: center;
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        .welcome-buttons a:hover {
+            background-color: #eee;
+        }
+        .welcome-options {
+            display: flex;
+            gap: 40px;
+            margin-top: 25px;
+        }
+        .welcome-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .welcome-option p {
+            margin: 0;
+        }
+        .welcome-option a {
+            display: inline-block;
+            min-width: 100px;
+            padding: 12px 20px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            text-decoration: none;
+            color: black;
+            text-align: center;
+            font-family: inherit;
+            font-size: 15px;
+        }
+        .welcome-option a:hover {
+            background-color: #eee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="top-bar">
+            {% include 'language_selector.html' %}
+        </header>
+
+        <main class="main-content">
+
+            <h1>{{ t('welcome_title') }}</h1>
+            <p>{{ t('welcome_description') }}</p>
+
+            <div class="welcome-options">
+                <div class="welcome-option">
+                    <p>{{ t('new_here') }}</p>
+                    <a href="{{ url_for('register') }}">{{ t('register_title') }}</a>
+                </div>
+
+                <div class="welcome-option">
+                    <p>{{ t('have_account') }}</p>
+                    <a href="{{ url_for('login') }}">{{ t('login_title') }}</a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+</body>
+</html>

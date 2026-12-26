@@ -53,7 +53,7 @@ def validiraj_lokalno_vrijeme(novo_vrijeme, originalno_vrijeme, zona_smjene):
 @app.route('/')
 def index():
     if 'user_id' not in session:
-        return redirect(url_for('login'))
+        return render_template('welcome.html')
     user_id = session['user_id']
     user = database.dohvati_korisnika_po_id(user_id)
     if user is None:
